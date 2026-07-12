@@ -145,7 +145,7 @@
 <div class="wrap">
 
   <header>
-    <div class="eyebrow"><span class="dot"></span>GITHUB · 活跃度分析 · 过去 12 个月</div>
+    <div class="eyebrow"><span class="dot"></span>GITHUB · 活跃度分析 · <span id="eyebrowRange">过去 12 个月</span></div>
     <h1>输入一个 GitHub 主页，看看<em>真实的节奏</em></h1>
     <p class="sub">拉取 GitHub 公开贡献日历（GraphQL，非估算）——热力图看全局分布，下方趋势图可在 日 / 周 / 月 三种粒度间切换。只统计该账号公开可见的贡献（含匿名化的私有贡献计数，若对方开启了「在个人资料中显示私有贡献」）。</p>
     <div class="searchbar">
@@ -157,8 +157,14 @@
   </header>
 
   <div id="report" class="hidden">
+    <div class="tabs" role="tablist" aria-label="选择时间范围" id="rangeTabs" style="margin-bottom:1.4rem">
+      <button class="tab active" data-days="365" role="tab" aria-selected="true">近一年</button>
+      <button class="tab" data-days="180" role="tab" aria-selected="false">近 6 个月</button>
+      <button class="tab" data-days="90"  role="tab" aria-selected="false">近 3 个月</button>
+      <button class="tab" data-days="30"  role="tab" aria-selected="false">近 1 个月</button>
+    </div>
     <div class="readouts">
-      <div class="readout total"><div class="lab">总贡献 / 年</div><div class="num" id="rTotal">0</div></div>
+      <div class="readout total"><div class="lab" id="totalLabel">总贡献 / 12 个月</div><div class="num" id="rTotal">0</div></div>
       <div class="readout"><div class="lab">日均</div><div class="num" id="rDaily">0</div><span class="unit">次/天</span></div>
       <div class="readout"><div class="lab">周均</div><div class="num" id="rWeekly">0</div><span class="unit">次/周</span></div>
       <div class="readout hi"><div class="lab">月均</div><div class="num" id="rMonthly">0</div><span class="unit">次/月</span></div>
@@ -183,7 +189,7 @@
     <section>
       <div class="sec-head"><span class="idx">02</span><h2>活跃度趋势</h2></div>
       <div class="chart-card">
-        <div class="tabs" role="tablist" aria-label="切换粒度">
+        <div class="tabs" role="tablist" aria-label="切换粒度" id="trendTabs">
           <button class="tab active" data-g="day"   role="tab" aria-selected="true">日<span>365 天</span></button>
           <button class="tab"        data-g="week"  role="tab" aria-selected="false">周<span>52 周</span></button>
           <button class="tab"        data-g="month" role="tab" aria-selected="false">月<span>12 月</span></button>
@@ -198,7 +204,18 @@
     </section>
 
     <section>
-      <div class="sec-head"><span class="idx">03</span><h2>四条规律</h2></div>
+      <div class="sec-head"><span class="idx">03</span><h2>月度日均趋势</h2></div>
+      <div class="chart-card">
+        <div id="dailyAvgTrend"></div>
+        <div class="cap">
+          <span><i class="swatch" style="background:var(--jade)"></i>每根柱 = 该月「总贡献 ÷ 当月天数」</span>
+          <span id="dailyAvgCap" style="margin-left:auto"></span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="idx">04</span><h2>四条规律</h2></div>
       <div class="cards" id="cards"></div>
     </section>
 
@@ -226,6 +243,30 @@
 
   function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   function argmax(a){return a.indexOf(Math.max.apply(null,a));}
+
+  var RANGES=[
+    {days:365,eyebrow:'过去 12 个月',total:'总贡献 / 12 个月'},
+    {days:180,eyebrow:'过去 6 个月', total:'总贡献 / 6 个月'},
+    {days:90, eyebrow:'过去 3 个月', total:'总贡献 / 3 个月'},
+    {days:30, eyebrow:'过去 1 个月', total:'总贡献 / 1 个月'}
+  ];
+  var currentDays=null; /* full 365-day array from the last successful fetch, for the range selector */
+
+  function updateReadouts(rangeDays){
+    if(!currentDays)return;
+    var range=RANGES.filter(function(r){return r.days===rangeDays;})[0]||RANGES[0];
+    var n=Math.min(range.days,currentDays.length);
+    var slice=currentDays.slice(currentDays.length-n);
+    var total=slice.reduce(function(a,b){return a+b.v;},0);
+    var weeksN=Math.max(1,Math.floor(n/7));
+    var monthsN=Math.max(1,Math.round(n/30.44));
+    document.getElementById('eyebrowRange').textContent=range.eyebrow;
+    document.getElementById('totalLabel').textContent=range.total;
+    countUp(document.getElementById('rTotal'),total,0);
+    countUp(document.getElementById('rDaily'),n?total/n:0,1);
+    countUp(document.getElementById('rWeekly'),weeksN?total/weeksN:0,1);
+    countUp(document.getElementById('rMonthly'),monthsN?total/monthsN:0,1);
+  }
 
   /* ---------- chart builders (generic, driven entirely by the data passed in) ---------- */
   function build(vals,opt){
@@ -293,13 +334,16 @@
     var days=data.days.map(function(d,i){return {d:new Date(d.date+'T00:00:00Z'),v:d.count,lvl:0};});
     days.forEach(function(o){var v=o.v;o.lvl=v<=0?0:v<=2?1:v<=5?2:v<=8?3:4;});
 
+    currentDays=days;
+
     var weeks=[];
     for(var c=0;c<52;c++){var lo=c*7,hi=(c===51)?365:lo+7,s=0;for(var ix=lo;ix<hi&&ix<days.length;ix++)s+=days[ix].v;weeks.push(s);}
     var months=[],seen={};
     days.forEach(function(o){var k=o.d.getUTCFullYear()+'-'+o.d.getUTCMonth();
-      if(!(k in seen)){seen[k]=months.length;months.push({y:o.d.getUTCFullYear(),m:o.d.getUTCMonth(),v:0});}months[seen[k]].v+=o.v;});
-    if(months.length>12){months[1].v+=months[0].v;months.shift();}
+      if(!(k in seen)){seen[k]=months.length;months.push({y:o.d.getUTCFullYear(),m:o.d.getUTCMonth(),v:0,n:0});}months[seen[k]].v+=o.v;months[seen[k]].n++;});
+    if(months.length>12){months[1].v+=months[0].v;months[1].n+=months[0].n;months.shift();}
     var mVals=months.map(function(o){return o.v;});
+    var mAvgVals=months.map(function(o){return o.n?+(o.v/o.n).toFixed(2):0;});
     var dVals=days.map(function(o){return o.v;});
 
     /* heatmap */
@@ -338,20 +382,28 @@
     };
     var trend=document.getElementById('trend'),tc=document.getElementById('tcap'),tc2=document.getElementById('tcap2');
     function show(g){trend.innerHTML=svgs[g];tc.textContent=caps[g][0];tc2.innerHTML=caps[g][1];}
-    document.querySelectorAll('.tab').forEach(function(b){
+    document.querySelectorAll('#trendTabs .tab').forEach(function(b){
       b.onclick=function(){
-        document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});
+        document.querySelectorAll('#trendTabs .tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});
         b.classList.add('active');b.setAttribute('aria-selected','true');show(b.getAttribute('data-g'));
       };
     });
     show('day');
 
-    /* readouts */
-    var total=data.total, dailyAvg=total/days.length, weeklyAvg=total/52, monthlyAvg=total/months.length;
-    countUp(document.getElementById('rTotal'),total,0);
-    countUp(document.getElementById('rDaily'),dailyAvg,1);
-    countUp(document.getElementById('rWeekly'),weeklyAvg,1);
-    countUp(document.getElementById('rMonthly'),monthlyAvg,1);
+    /* monthly daily-average trend (always full year, independent of the range selector) */
+    document.getElementById('dailyAvgTrend').innerHTML = buildBars(mAvgVals,{
+      H:260,aria:'月度日均活跃度',ticks:ticks(findMonth),peak:argmax(mAvgVals),bw:0.58,stagger:0.045,
+      lab:function(i){return MON[months[i].m]+' · 日均 '+mAvgVals[i].toFixed(1)+' 次（共 '+months[i].n+' 天）';}
+    });
+    document.getElementById('dailyAvgCap').innerHTML =
+      '峰值月日均 ≈ <b>'+Math.max.apply(null,mAvgVals).toFixed(1)+'</b> 次/天 · '+MON[months[argmax(mAvgVals)].m];
+
+    /* readouts (range-selector aware) — reset to "近一年" on every fresh analyze() */
+    document.querySelectorAll('#rangeTabs .tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});
+    var yearTab=document.querySelector('#rangeTabs .tab[data-days="365"]');
+    yearTab.classList.add('active');yearTab.setAttribute('aria-selected','true');
+    updateReadouts(365);
+    var dailyAvg=data.total/days.length, weeklyAvg=data.total/52;
 
     /* dynamic insight cards */
     var activeDays=days.filter(function(o){return o.v>0;}).length;
@@ -386,6 +438,13 @@
 
   goBtn.addEventListener('click',analyze);
   input.addEventListener('keydown',function(e){if(e.key==='Enter')analyze();});
+  document.querySelectorAll('#rangeTabs .tab').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('#rangeTabs .tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});
+      b.classList.add('active');b.setAttribute('aria-selected','true');
+      updateReadouts(parseInt(b.getAttribute('data-days'),10));
+    });
+  });
   analyze();
 })();
 </script>
