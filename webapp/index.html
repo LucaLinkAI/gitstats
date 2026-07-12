@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub 活跃度分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12151B; --panel:#1A1F27; --panel-2:#20262F; --line:#2B333E;
+    --text:#E9ECF1; --muted:#8A94A2; --faint:#5C6675;
+    --jade:#34D399; --jade-deep:#1F9E77; --brass:#E4A94F; --brass-soft:#C98A34;
+    --hm0:#222932; --hm1:#124A39; --hm2:#177E5F; --hm3:#22B78B; --hm4:#4DE9AE;
+    --err:#F2726B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(52,211,153,.06), transparent 60%),
+      radial-gradient(900px 500px at 0% 110%, rgba(228,169,79,.05), transparent 55%),
+      var(--ink);
+    color:var(--text); font-family:'Inter',system-ui,sans-serif; line-height:1.6;
+    padding:clamp(1.2rem,4vw,3.5rem); min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--jade);display:flex;align-items:center;gap:.6rem}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--jade);
+    box-shadow:0 0 0 3px rgba(52,211,153,.18);animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:clamp(1.9rem,5.2vw,3.1rem);line-height:1.08;letter-spacing:-.02em;margin:.7rem 0 .5rem}
+  h1 em{font-style:normal;color:var(--jade)}
+  .sub{color:var(--muted);max-width:66ch;font-size:clamp(.92rem,2.4vw,1.02rem)}
+
+  /* input bar */
+  .searchbar{display:flex;gap:.6rem;margin-top:1.6rem;flex-wrap:wrap}
+  .searchbar input{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);
+    color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.88rem;
+    padding:.85rem 1rem;border-radius:10px;outline:none;transition:.15s}
+  .searchbar input:focus{border-color:var(--jade)}
+  .searchbar button{background:var(--jade);color:#0A2A20;border:0;font-family:'Space Grotesk',sans-serif;
+    font-weight:600;font-size:.92rem;padding:.85rem 1.4rem;border-radius:10px;cursor:pointer;transition:.15s}
+  .searchbar button:hover{background:#5EEBAF}
+  .searchbar button:disabled{opacity:.5;cursor:default}
+  .status{margin-top:.7rem;font-size:.82rem;color:var(--muted);font-family:'JetBrains Mono',monospace;min-height:1.2em}
+  .status.err{color:var(--err)}
+
+  .readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:2.4rem 0 2.8rem}
+  .readout{background:var(--panel);padding:1.3rem 1.2rem 1.4rem}
+  .readout .lab{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:.55rem}
+  .readout .num{font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:clamp(1.7rem,5vw,2.5rem);line-height:1;letter-spacing:-.02em}
+  .readout .unit{font-size:.8rem;color:var(--muted);font-weight:500;margin-left:.15rem;font-family:'Inter',sans-serif}
+  .readout.total .num{color:var(--jade)}
+  .readout.hi .num{color:var(--brass)}
+
+  section{margin:2.8rem 0}
+  .sec-head{display:flex;align-items:baseline;gap:.7rem;margin-bottom:1.1rem}
+  .sec-head .idx{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--brass);letter-spacing:.1em}
+  .sec-head h2{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:1.15rem;letter-spacing:-.01em}
+
+  .chart-card{background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);border-radius:16px;padding:1.4rem 1.2rem 1.1rem}
+  .chart-card svg{width:100%;height:auto;display:block;overflow:visible}
+  .cap{display:flex;flex-wrap:wrap;gap:1.2rem;margin-top:.6rem;padding-top:.9rem;
+    border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+  .cap span{display:flex;align-items:center;gap:.45rem}
+  .cap b{color:var(--text);font-weight:600}
+  .swatch{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .sq{width:12px;height:12px;border-radius:2.5px;display:inline-block}
+
+  /* tabs */
+  .tabs{display:inline-flex;gap:2px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:10px;padding:3px;margin-bottom:1.2rem}
+  .tab{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.92rem;
+    padding:.5rem 1.05rem;border-radius:7px;display:flex;align-items:baseline;gap:.4rem;transition:.18s}
+  .tab span{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--faint);font-weight:400;letter-spacing:.03em}
+  .tab:hover{color:var(--text)}
+  .tab.active{background:var(--panel);color:var(--jade);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .tab.active span{color:var(--jade-deep)}
+  .tab:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+
+  /* chart primitives */
+  .grid-line{stroke:var(--line);stroke-width:1}
+  .baseline{stroke:#39424E;stroke-width:1.5;stroke-dasharray:2 4}
+  .area{fill:url(#jadeFill)}
+  .trace{fill:none;stroke:var(--jade);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+  .trace.thin{stroke-width:1.3}
+  .takeoff{stroke:var(--brass);stroke-width:1;stroke-dasharray:3 4;opacity:.7}
+  .peak-dot{fill:var(--brass);stroke:var(--ink);stroke-width:2}
+  .bar{fill:var(--jade);transform-box:fill-box;transform-origin:center bottom;
+    animation:grow .7s cubic-bezier(.5,0,.2,1) both;transition:fill .15s}
+  .bar.peak{fill:var(--brass)}
+  .bar:hover{fill:var(--jade-deep)}
+  .bar.peak:hover{fill:var(--brass-soft)}
+  @keyframes grow{from{transform:scaleY(0.001)}to{transform:scaleY(1)}}
+  body.reduce .bar{animation:none;transform:none}
+  .ax{font-family:'JetBrains Mono',monospace;font-size:11px;fill:var(--faint)}
+  .anno-b{font-family:'Space Grotesk',sans-serif;font-size:12.5px;fill:var(--brass);font-weight:600}
+  .anno-j{font-family:'Space Grotesk',sans-serif;font-size:12.5px;fill:var(--jade);font-weight:600}
+  .hm-lab{font-family:'JetBrains Mono',monospace;font-size:10px;fill:var(--faint)}
+
+  .trace{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.7s .2s cubic-bezier(.6,.05,.2,1) forwards}
+  .area{opacity:0;animation:fade 1.1s 1.1s ease forwards}
+  .hm-grid{opacity:0;animation:fade .9s .2s ease forwards}
+  .peak-dot,.anno-b,.anno-j,.takeoff{opacity:0;animation:fade .9s 1.6s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fade{to{opacity:1}}
+  body.reduce .trace{animation:none;stroke-dashoffset:0}
+  body.reduce .area,body.reduce .hm-grid,body.reduce .peak-dot,
+  body.reduce .anno-b,body.reduce .anno-j,body.reduce .takeoff{animation:none;opacity:1}
+
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card{background:var(--panel);padding:1.4rem 1.4rem 1.5rem}
+  .card .tag{font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--brass);margin-bottom:.6rem}
+  .card h3{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.05rem;margin-bottom:.4rem;letter-spacing:-.01em}
+  .card p{font-size:.9rem;color:var(--muted)}
+  .card p b{color:var(--text);font-weight:600}
+  .card .kb{font-family:'JetBrains Mono',monospace;color:var(--jade);font-weight:500}
+
+  .foot{margin-top:2.6rem;padding-top:1.3rem;border-top:1px solid var(--line);
+    font-size:.78rem;color:var(--faint);line-height:1.7}
+  .foot b{color:var(--muted);font-weight:600}
+  .foot a{color:var(--muted)}
+
+  .hidden{display:none !important}
+
+  @media(max-width:720px){
+    .readouts{grid-template-columns:repeat(2,1fr)}
+    .cards{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow"><span class="dot"></span>GITHUB · 活跃度分析 · 过去 12 个月</div>
+    <h1>输入一个 GitHub 主页，看看<em>真实的节奏</em></h1>
+    <p class="sub">拉取 GitHub 公开贡献日历（GraphQL，非估算）——热力图看全局分布，下方趋势图可在 日 / 周 / 月 三种粒度间切换。只统计该账号公开可见的贡献（含匿名化的私有贡献计数，若对方开启了「在个人资料中显示私有贡献」）。</p>
+    <div class="searchbar">
+      <input id="ghInput" type="text" spellcheck="false" autocomplete="off"
+        placeholder="https://github.com/username 或直接输入用户名" value="https://github.com/LucaLinkAI">
+      <button id="goBtn">分析</button>
+    </div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <div id="report" class="hidden">
+    <div class="readouts">
+      <div class="readout total"><div class="lab">总贡献 / 年</div><div class="num" id="rTotal">0</div></div>
+      <div class="readout"><div class="lab">日均</div><div class="num" id="rDaily">0</div><span class="unit">次/天</span></div>
+      <div class="readout"><div class="lab">周均</div><div class="num" id="rWeekly">0</div><span class="unit">次/周</span></div>
+      <div class="readout hi"><div class="lab">月均</div><div class="num" id="rMonthly">0</div><span class="unit">次/月</span></div>
+    </div>
+
+    <section>
+      <div class="sec-head"><span class="idx">01</span><h2>每日活跃度 · 日历热力图</h2></div>
+      <div class="chart-card">
+        <div id="heatmap"></div>
+        <div class="cap">
+          <span>较少</span>
+          <span><i class="sq" style="background:var(--hm1)"></i></span>
+          <span><i class="sq" style="background:var(--hm2)"></i></span>
+          <span><i class="sq" style="background:var(--hm3)"></i></span>
+          <span><i class="sq" style="background:var(--hm4)"></i></span>
+          <span>较多</span>
+          <span style="margin-left:auto">每格 = 一天 · 悬停看当日次数</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="idx">02</span><h2>活跃度趋势</h2></div>
+      <div class="chart-card">
+        <div class="tabs" role="tablist" aria-label="切换粒度">
+          <button class="tab active" data-g="day"   role="tab" aria-selected="true">日<span>365 天</span></button>
+          <button class="tab"        data-g="week"  role="tab" aria-selected="false">周<span>52 周</span></button>
+          <button class="tab"        data-g="month" role="tab" aria-selected="false">月<span>12 月</span></button>
+        </div>
+        <div id="trend"></div>
+        <div class="cap">
+          <span><i class="swatch" style="background:var(--jade)"></i><span id="tcap"></span></span>
+          <span><i class="swatch" style="background:var(--brass)"></i>峰值标注</span>
+          <span id="tcap2" style="margin-left:auto"></span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="idx">03</span><h2>四条规律</h2></div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce) document.body.classList.add('reduce');
+
+  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var input=document.getElementById('ghInput'), goBtn=document.getElementById('goBtn'),
+      statusEl=document.getElementById('status'), report=document.getElementById('report');
+
+  function setStatus(msg,isErr){statusEl.textContent=msg||'';statusEl.classList.toggle('err',!!isErr);}
+  function countUp(el,target,dec){
+    if(reduce){el.textContent=target.toFixed(dec);return;}
+    var dur=900,t0=null;
+    function step(ts){if(!t0)t0=ts;var p=Math.min((ts-t0)/dur,1),e=1-Math.pow(1-p,3);
+      el.textContent=(target*e).toFixed(dec);if(p<1)requestAnimationFrame(step);else el.textContent=target.toFixed(dec);}
+    requestAnimationFrame(step);
+  }
+
+  function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function argmax(a){return a.indexOf(Math.max.apply(null,a));}
+
+  /* ---------- chart builders (generic, driven entirely by the data passed in) ---------- */
+  function build(vals,opt){
+    var W=1000,H=opt.H,pL=48,pR=16,pT=26,pB=42,maxV=Math.max.apply(null,vals)*1.12||1;
+    var n=vals.length,dx=(W-pL-pR)/(n-1),y0=pT,y1=H-pB;
+    function X(i){return pL+i*dx;} function Y(v){return y1-(v/maxV)*(y1-y0);}
+    var line='';for(var i=0;i<n;i++){line+=(i?'L':'M')+X(i).toFixed(1)+','+Y(vals[i]).toFixed(1)+' ';}
+    var area=line+'L'+X(n-1).toFixed(1)+','+y1+' L'+pL+','+y1+' Z';
+    var grid='';[0,0.5,1].forEach(function(t){var yy=y1-t*(y1-y0);
+      grid+='<line class="grid-line" x1="'+pL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+yy.toFixed(1)+'"/>';
+      grid+='<text class="ax" x="'+(pL-8)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end">'+Math.round(t*maxV)+'</text>';});
+    grid+='<line class="baseline" x1="'+pL+'" y1="'+y1+'" x2="'+(W-pR)+'" y2="'+y1+'"/>';
+    var xl='';opt.ticks.forEach(function(t){xl+='<text class="ax" x="'+X(t.i).toFixed(1)+'" y="'+(H-16)+'" text-anchor="middle">'+t.label+'</text>';});
+    var mark='';
+    if(opt.peak!=null){var xp=X(opt.peak),yp=Y(vals[opt.peak]);
+      mark+='<circle class="peak-dot" cx="'+xp.toFixed(1)+'" cy="'+yp.toFixed(1)+'" r="5.5"/>';
+      mark+='<text class="anno-b" x="'+xp.toFixed(1)+'" y="'+(yp-11).toFixed(1)+'" text-anchor="middle">峰值 '+vals[opt.peak]+'</text>';}
+    var cls=opt.thin?'trace thin':'trace', areaEl=opt.area===false?'':'<path class="area" d="'+area+'"/>';
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+opt.aria+'"><defs>'+
+      '<linearGradient id="jadeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34D399" stop-opacity=".32"/><stop offset="100%" stop-color="#34D399" stop-opacity="0"/></linearGradient></defs>'+
+      grid+areaEl+'<path class="'+cls+'" pathLength="1" d="'+line+'"/>'+mark+xl+'</svg>';
+  }
+  function buildBars(vals,opt){
+    var W=1000,H=opt.H,pL=48,pR=16,pT=26,pB=42,maxV=Math.max.apply(null,vals)*1.12||1;
+    var n=vals.length,y0=pT,y1=H-pB,slot=(W-pL-pR)/n,bw=slot*(opt.bw||0.62);
+    function cx(i){return pL+slot*(i+0.5);} function Y(v){return y1-(v/maxV)*(y1-y0);}
+    var grid='';[0,0.5,1].forEach(function(t){var yy=y1-t*(y1-y0);
+      grid+='<line class="grid-line" x1="'+pL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+yy.toFixed(1)+'"/>';
+      grid+='<text class="ax" x="'+(pL-8)+'" y="'+(yy+3).toFixed(1)+'" text-anchor="end">'+Math.round(t*maxV)+'</text>';});
+    grid+='<line class="baseline" x1="'+pL+'" y1="'+y1+'" x2="'+(W-pR)+'" y2="'+y1+'"/>';
+    var bars='';for(var i=0;i<n;i++){var yy=Y(vals[i]),h=Math.max(0,y1-yy),x=cx(i)-bw/2,pk=(i===opt.peak);
+      bars+='<rect class="bar'+(pk?' peak':'')+'" x="'+x.toFixed(1)+'" y="'+yy.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+Math.min(2.5,bw/3).toFixed(1)+'" style="animation-delay:'+(i*opt.stagger).toFixed(3)+'s"><title>'+(opt.lab?opt.lab(i):vals[i])+'</title></rect>';}
+    var xl='';opt.ticks.forEach(function(t){xl+='<text class="ax" x="'+cx(t.i).toFixed(1)+'" y="'+(H-16)+'" text-anchor="middle">'+t.label+'</text>';});
+    var mark='';
+    if(opt.peak!=null){var xp=cx(opt.peak),yp=Y(vals[opt.peak]);
+      mark+='<text class="anno-b" x="'+xp.toFixed(1)+'" y="'+(yp-8).toFixed(1)+'" text-anchor="middle">峰值 '+vals[opt.peak]+'</text>';}
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+opt.aria+'">'+grid+bars+mark+xl+'</svg>';
+  }
+
+  async function analyze(){
+    var raw=input.value;
+    if(!raw.trim()){setStatus('请输入 GitHub 用户名或主页链接',true);return;}
+    goBtn.disabled=true; setStatus('拉取中…');
+    try{
+      var res=await fetch('/api/contributions?login='+encodeURIComponent(raw));
+      var data=await res.json();
+      if(!res.ok){
+        var msg = data.error==='user_not_found' ? '找不到这个 GitHub 用户'
+          : data.error==='invalid_username' ? '用户名格式不对'
+          : data.error==='upstream_auth_or_rate_limit' ? '后端 token 失效或被限流，请稍后重试'
+          : '拉取失败（'+(data.error||res.status)+'）';
+        setStatus(msg,true); report.classList.add('hidden'); return;
+      }
+      render(data);
+      setStatus('');
+    }catch(e){
+      setStatus('网络错误：'+e.message,true);
+    }finally{
+      goBtn.disabled=false;
+    }
+  }
+
+  function render(data){
+    var END=new Date(data.to+'T00:00:00Z'), MS=86400000;
+    var days=data.days.map(function(d,i){return {d:new Date(d.date+'T00:00:00Z'),v:d.count,lvl:0};});
+    days.forEach(function(o){var v=o.v;o.lvl=v<=0?0:v<=2?1:v<=5?2:v<=8?3:4;});
+
+    var weeks=[];
+    for(var c=0;c<52;c++){var lo=c*7,hi=(c===51)?365:lo+7,s=0;for(var ix=lo;ix<hi&&ix<days.length;ix++)s+=days[ix].v;weeks.push(s);}
+    var months=[],seen={};
+    days.forEach(function(o){var k=o.d.getUTCFullYear()+'-'+o.d.getUTCMonth();
+      if(!(k in seen)){seen[k]=months.length;months.push({y:o.d.getUTCFullYear(),m:o.d.getUTCMonth(),v:0});}months[seen[k]].v+=o.v;});
+    if(months.length>12){months[1].v+=months[0].v;months.shift();}
+    var mVals=months.map(function(o){return o.v;});
+    var dVals=days.map(function(o){return o.v;});
+
+    /* heatmap */
+    (function(){
+      var CS=12,GAP=3,STEP=CS+GAP,padL=34,padT=22,cols=53,rows=7,W=padL+cols*STEP+4,H=padT+rows*STEP+2;
+      var lvl=['var(--hm0)','var(--hm1)','var(--hm2)','var(--hm3)','var(--hm4)'];
+      var cells='',mlab='',last=-1;
+      for(var c=0;c<cols;c++){var i0=c*7;
+        if(i0<days.length){var m=days[i0].d.getUTCMonth();if(m!==last){last=m;mlab+='<text class="hm-lab" x="'+(padL+c*STEP)+'" y="'+(padT-8)+'">'+MON[m]+'</text>';}}
+        for(var r=0;r<rows;r++){var ix=c*7+r,x=padL+c*STEP,y=padT+r*STEP;
+          if(ix<days.length){var o=days[ix];cells+='<rect x="'+x+'" y="'+y+'" width="'+CS+'" height="'+CS+'" rx="2.5" fill="'+lvl[o.lvl]+'"><title>'+fmt(o.d)+' · '+o.v+' 次</title></rect>';}
+          else{cells+='<rect x="'+x+'" y="'+y+'" width="'+CS+'" height="'+CS+'" rx="2.5" fill="var(--hm0)" opacity=".35"/>';}}}
+      var wd=[[1,'Mon'],[3,'Wed'],[5,'Fri']].map(function(a){return '<text class="hm-lab" x="'+(padL-6)+'" y="'+(padT+a[0]*STEP+CS-2)+'" text-anchor="end">'+a[1]+'</text>';}).join('');
+      document.getElementById('heatmap').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="每日贡献热力图"><g class="hm-grid">'+mlab+wd+cells+'</g></svg>';
+    })();
+
+    /* tick + index helpers */
+    function findDay(y,m){for(var k=0;k<days.length;k++){if(days[k].d.getUTCFullYear()===y&&days[k].d.getUTCMonth()===m)return k;}return 0;}
+    function findWeek(y,m){for(var c=0;c<52;c++){var d=days[c*7]?days[c*7].d:null;if(d&&d.getUTCFullYear()===y&&d.getUTCMonth()===m)return c;}return 0;}
+    function findMonth(y,m){for(var k=0;k<months.length;k++){if(months[k].y===y&&months[k].m===m)return k;}return 0;}
+    var anchors=months.map(function(o,idx){
+      var label=MON[o.m]+((o.m===0||idx===0)?("'"+String(o.y).slice(2)):'');
+      return [o.y,o.m,label];
+    });
+    function ticks(find){return anchors.map(function(a){return {i:find(a[0],a[1]),label:a[2]};});}
+
+    var svgs={
+      day:  build(dVals,{H:240,aria:'每日活跃度',ticks:ticks(findDay),thin:true,area:false,peak:argmax(dVals)}),
+      week: buildBars(weeks,{H:290,aria:'周活跃度',ticks:ticks(findWeek),peak:argmax(weeks),bw:0.66,stagger:0.011,lab:function(i){return '第 '+(i+1)+' 周 · '+weeks[i]+' 次';}}),
+      month:buildBars(mVals,{H:290,aria:'月活跃度',ticks:ticks(findMonth),peak:argmax(mVals),bw:0.58,stagger:0.045,lab:function(i){return MON[months[i].m]+' · '+mVals[i]+' 次';}})
+    };
+    var caps={
+      day:  ['每个尖峰 = 一天','单日峰值 ≈ <b>'+Math.max.apply(null,dVals)+'</b> 次'],
+      week: ['每根柱 = 一周（周日–周六）','峰值周 ≈ <b>'+Math.max.apply(null,weeks)+'</b> 次'],
+      month:['每根柱 = 一个自然月','峰值月 ≈ <b>'+Math.max.apply(null,mVals)+'</b> 次']
+    };
+    var trend=document.getElementById('trend'),tc=document.getElementById('tcap'),tc2=document.getElementById('tcap2');
+    function show(g){trend.innerHTML=svgs[g];tc.textContent=caps[g][0];tc2.innerHTML=caps[g][1];}
+    document.querySelectorAll('.tab').forEach(function(b){
+      b.onclick=function(){
+        document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-selected','false');});
+        b.classList.add('active');b.setAttribute('aria-selected','true');show(b.getAttribute('data-g'));
+      };
+    });
+    show('day');
+
+    /* readouts */
+    var total=data.total, dailyAvg=total/days.length, weeklyAvg=total/52, monthlyAvg=total/months.length;
+    countUp(document.getElementById('rTotal'),total,0);
+    countUp(document.getElementById('rDaily'),dailyAvg,1);
+    countUp(document.getElementById('rWeekly'),weeklyAvg,1);
+    countUp(document.getElementById('rMonthly'),monthlyAvg,1);
+
+    /* dynamic insight cards */
+    var activeDays=days.filter(function(o){return o.v>0;}).length;
+    var activePct=(100*activeDays/days.length).toFixed(0);
+    var longestGap=0,cur=0;
+    days.forEach(function(o){if(o.v===0){cur++;longestGap=Math.max(longestGap,cur);}else cur=0;});
+    var peakDayIdx=argmax(dVals), peakDay=days[peakDayIdx];
+    var peakWeekIdx=argmax(weeks), peakWeekStart=days[peakWeekIdx*7];
+    var peakMonthIdx=argmax(mVals), peakMonth=months[peakMonthIdx];
+    var quietestMonthIdx=mVals.indexOf(Math.min.apply(null,mVals)), quietestMonth=months[quietestMonthIdx];
+
+    var cardsHtml=
+      '<div class="card"><div class="tag">Coverage · 覆盖度</div><h3>'+activePct+'% 的日子有活动</h3>'+
+        '<p>过去 365 天里 <b>'+activeDays+'</b> 天有贡献，最长连续空窗 <span class="kb">'+longestGap+' 天</span>。</p></div>'+
+      '<div class="card"><div class="tag">Peak Day · 单日峰值</div><h3>'+fmt(peakDay.d)+'</h3>'+
+        '<p>单日最高 <span class="kb">'+peakDay.v+' 次</span>贡献，是日均的 <b>'+(dailyAvg>0?(peakDay.v/dailyAvg).toFixed(1):'—')+'×</b>。</p></div>'+
+      '<div class="card"><div class="tag">Peak Month · 峰值月</div><h3>'+MON[peakMonth.m]+' '+peakMonth.y+'</h3>'+
+        '<p>全年最活跃的月份，<span class="kb">'+peakMonth.v+' 次</span>贡献；最安静的是 '+MON[quietestMonth.m]+'（'+quietestMonth.v+' 次）。</p></div>'+
+      '<div class="card"><div class="tag">Peak Week · 峰值周</div><h3>'+fmt(peakWeekStart.d)+' 那一周</h3>'+
+        '<p>单周最高 <span class="kb">'+weeks[peakWeekIdx]+' 次</span>，是周均的 <b>'+(weeklyAvg>0?(weeks[peakWeekIdx]/weeklyAvg).toFixed(1):'—')+'×</b>。</p></div>';
+    document.getElementById('cards').innerHTML=cardsHtml;
+
+    /* footer */
+    var name = data.name ? (data.name+' · @'+data.login) : ('@'+data.login);
+    document.getElementById('foot').innerHTML =
+      '<b>账号</b>：'+name+'　<b>区间</b>：'+data.from+' → '+data.to+'<br>'+
+      '<b>数据来源</b>：GitHub GraphQL <code style="font-family:\'JetBrains Mono\',monospace">contributionsCollection</code>，服务端用固定 token 代理请求，避免浏览器直连触发限流。<br>'+
+      '<b>口径提醒</b>：这是该账号<b>公开可见</b>的贡献日历（含 commits/PR/issue/review），若对方开启了「在个人资料中显示私有贡献」，私有活动会以匿名化次数计入，但不会显示具体仓库；本次识别到匿名私有贡献 <b>'+data.restricted+'</b> 次。要拿到私有仓库精确的逐日 commit 数，需要账号本人用自己的 token 单独跑一次。';
+
+    document.getElementById('report').classList.remove('hidden');
+  }
+
+  goBtn.addEventListener('click',analyze);
+  input.addEventListener('keydown',function(e){if(e.key==='Enter')analyze();});
+  analyze();
+})();
+</script>
+</body>
+</html>

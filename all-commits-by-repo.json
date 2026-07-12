@@ -1,0 +1,132 @@
+[
+  {
+    "repo": "LucaLinkTeam/galaxy-websites",
+    "private": true,
+    "count": 216
+  },
+  {
+    "repo": "LucaLinkTeam/galaxy-wikis",
+    "private": true,
+    "count": 107
+  },
+  {
+    "repo": "LucaLinkAI/AltoraVault",
+    "private": true,
+    "count": 102
+  },
+  {
+    "repo": "Synovas-ai/fiw-monorepo",
+    "private": true,
+    "count": 81
+  },
+  {
+    "repo": "Synovas-ai/InsureWise",
+    "private": true,
+    "count": 56
+  },
+  {
+    "repo": "LucaLinkAI/lucapath",
+    "private": false,
+    "count": 24
+  },
+  {
+    "repo": "Synovas-ai/EasyRetire",
+    "private": true,
+    "count": 18
+  },
+  {
+    "repo": "LucaLinkAI/LucaSkills",
+    "private": true,
+    "count": 16
+  },
+  {
+    "repo": "LucaLinkAI/newgen-taskboard",
+    "private": false,
+    "count": 14
+  },
+  {
+    "repo": "LucaLinkAI/blog-cms",
+    "private": false,
+    "count": 10
+  },
+  {
+    "repo": "LucaLinkAI/v0-insurewise",
+    "private": true,
+    "count": 9
+  },
+  {
+    "repo": "Synovas-ai/WebDesign",
+    "private": false,
+    "count": 9
+  },
+  {
+    "repo": "LucaLinkAI/astra-home-finder",
+    "private": true,
+    "count": 6
+  },
+  {
+    "repo": "cx8cool/AstraHomes-Project",
+    "private": true,
+    "count": 6
+  },
+  {
+    "repo": "LucaLinkAI/CBCFamilyOfficeWebsite",
+    "private": true,
+    "count": 5
+  },
+  {
+    "repo": "Synovas-ai/CommonBackendServices",
+    "private": true,
+    "count": 5
+  },
+  {
+    "repo": "LucaLinkAI/LightUpTaxVault",
+    "private": true,
+    "count": 4
+  },
+  {
+    "repo": "LucaLinkAI/EasyRetirePOC",
+    "private": false,
+    "count": 3
+  },
+  {
+    "repo": "LucaLinkAI/TaxRedact",
+    "private": false,
+    "count": 2
+  },
+  {
+    "repo": "LucaLinkAI/VFO2026",
+    "private": false,
+    "count": 2
+  },
+  {
+    "repo": "LucaLinkAI/RetirementSkills",
+    "private": true,
+    "count": 2
+  },
+  {
+    "repo": "cx8cool/lightuptax-vault",
+    "private": true,
+    "count": 2
+  },
+  {
+    "repo": "LucaLinkAI/LucaAIOS",
+    "private": true,
+    "count": 1
+  },
+  {
+    "repo": "LucaLinkAI/synova-mvp-v1",
+    "private": true,
+    "count": 1
+  },
+  {
+    "repo": "Synovas-ai/SystemFramework",
+    "private": true,
+    "count": 1
+  },
+  {
+    "repo": "Synovas-ai/FluxAds",
+    "private": true,
+    "count": 1
+  }
+]
